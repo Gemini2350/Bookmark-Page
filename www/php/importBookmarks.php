@@ -99,7 +99,7 @@ foreach ($import['groups'] as $group) {
 			continue;
 		}
 		$bmSort++;
-		$favicon = strval($bm['favicon'] ?? 'img/icons/bookmark.svg');
+		$favicon = strval($bm['favicon'] ?? '');
 		$bRemarks = strval($bm['remarks'] ?? '');
 		$u = array();
 		for ($i = 1; $i <= 8; $i++) {

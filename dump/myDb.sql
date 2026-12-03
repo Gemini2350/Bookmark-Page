@@ -86,8 +86,8 @@ INSERT INTO `global` (`key`, `value`) VALUES
 ('hideU7', '0'),
 ('hideU8', '0'),
 ('name', 'Bookmark Page'),
-('nameU1', 'Label 1'),
-('nameU2', 'Label 2'),
+('nameU1', 'User'),
+('nameU2', 'Pass'),
 ('nameU3', 'Label 3'),
 ('nameU4', 'Label 4'),
 ('nameU5', 'Label 5'),
@@ -95,8 +95,8 @@ INSERT INTO `global` (`key`, `value`) VALUES
 ('nameU7', 'Label 7'),
 ('nameU8', 'Label 8'),
 ('refresh', '30'),
-('userCol', '0'),
-('version', '1.3.8');
+('userCol', '2'),
+('version', '1.3.9');
 
 -- --------------------------------------------------------
 

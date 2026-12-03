@@ -151,7 +151,7 @@ body {
     background: #51606e;
 }
 .copy-cell {
-    cursor: copy;
+    cursor: pointer;
 }
 #bookmarks .table {
     table-layout: fixed;

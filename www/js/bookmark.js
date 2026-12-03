@@ -17,13 +17,26 @@ var GroupHide = {};
 var AltPressed = false;
 var ShiftPressed = false;
 var Mouseovered = false;
-var BMP_Version = '1.3.8';
+var BMP_Version = '1.3.9';
 var EditMode = false;
 
 // replaces {var} in Links/Favicon-URLs with the Group's Variable
 function resolveVar(str, groupVar){
 	if(!str || !groupVar)	return str;
 	return str.split('{var}').join(groupVar);
+}
+
+// favicon resolution: empty = <link-origin>/favicon.ico, a leading "/" is
+// relative to the link's origin, anything else is used as-is
+function resolveFavicon(bookmark, groupVar){
+	var fav = resolveVar(bookmark.favicon, groupVar);
+	var link = resolveVar(bookmark.link, groupVar);
+	if(!fav || fav.charAt(0) === '/'){
+		var m = link ? link.match(/^(https?:\/\/[^\/]+)/i) : null;
+		if(m)	return m[1] + (fav || '/favicon.ico');
+		return fav || 'img/icons/bookmark.svg';
+	}
+	return fav;
 }
 
 // Edit-Mode: edit fields directly in the table, add new bookmarks inline
@@ -144,7 +157,7 @@ function saveCellEdit(cell){
 		var bm = found.bookmark;
 		if(val === bm[field]){ cell.text(bm[field]); return; }
 		if((field === 'name' || field === 'link') && !val){ cell.text(bm[field]); flashCell(cell, false); return; }
-		if(field === 'favicon' && !val){ val = 'img/icons/bookmark.svg'; cell.text(val); }
+		// empty favicon is allowed: it resolves to <link-origin>/favicon.ico
 		var post = {id: bm.id, sort: bm.sort, name: bm.name, link: bm.link, favicon: bm.favicon, remarks: bm.remarks, group: found.group};
 		for (var i = 1; i <= 8; i++)	post['user'+i] = bm['user'+i];
 		post[field] = val;
@@ -285,8 +298,8 @@ function loadPage(callback){
 							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'"><td class="drag-handle"><i data-feather="move" width="16" height="16"></i></td><td data-f="favicon" class="small">'+bookmark.favicon+'</td><td data-f="name">'+bookmark.name+'</td><td data-f="link" class="small">'+bookmark.link+'</td><td data-f="remarks">'+bookmark.remarks+'</td>';
 						}else{
 							var bmLink = resolveVar(bookmark.link, groupVar);
-							var bmFav = resolveVar(bookmark.favicon, groupVar);
-							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'" onclick="openInNewTab(\''+bmLink+'\');" data-toggle="tooltip" title="URL: '+bmLink+'"><td><img class="bm-img" src="'+bmFav+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img></td><td data-f="name">'+bookmark.name+'</td><td data-f="remarks" class="copy-cell" title="click to copy" onclick="copyCellClick(event, this);">'+bookmark.remarks+'</td>';
+							var bmFav = resolveFavicon(bookmark, groupVar);
+							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'" onclick="openInNewTab(\''+bmLink+'\');" data-toggle="tooltip" title="URL: '+bmLink+'"><td><img class="bm-img" src="'+bmFav+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img></td><td data-f="name">'+bookmark.name+'</td><td data-f="remarks">'+bookmark.remarks+'</td>';
 						}
 						for (var j = 1; j <= Global.userCol; j++) {
 							var uVal = bookmark['user'+j];
@@ -305,7 +318,7 @@ function loadPage(callback){
 					});
 					if(EditMode){
 						// empty row to add a new bookmark to this group
-						html += '<tr class="addRow g-'+gcid+'" data-gidx="'+gcid+'"><td></td><td data-a="favicon" data-ph="favicon-url (optional)" class="small"></td><td data-a="name" data-ph="+ new Bookmark..."></td><td data-a="link" data-ph="http://... (required)" class="small"></td><td data-a="remarks" data-ph="remarks"></td>';
+						html += '<tr class="addRow g-'+gcid+'" data-gidx="'+gcid+'"><td></td><td data-a="favicon" data-ph="favicon (auto)" class="small"></td><td data-a="name" data-ph="+ new Bookmark..."></td><td data-a="link" data-ph="http://... (required)" class="small"></td><td data-a="remarks" data-ph="remarks"></td>';
 						for (var j = 1; j <= Global.userCol; j++) {
 							html += '<td data-a="user'+j+'"'
 							if(Global['hideU'+j] !== '0')	html += ' style="display: none;"'
@@ -356,7 +369,7 @@ function loadPage(callback){
 				}
 				for (gName in Bookmarks){
 					$.each(Bookmarks[gName], function(i, bm){
-						$('#bm-'+bm.id+' .bm-img').attr({'src':resolveVar(bm.favicon, GroupData[gName].variable), 'onerror':'this.onerror=null; this.src="img/errorfav.svg"'});
+						$('#bm-'+bm.id+' .bm-img').attr({'src':resolveFavicon(bm, GroupData[gName].variable), 'onerror':'this.onerror=null; this.src="img/errorfav.svg"'});
 					});
 				}
 				feather.replace();
@@ -573,7 +586,7 @@ function openConfigFn(){
 	$('#gcBMSelect').selectpicker('refresh');
 	$('#gcBMName').val('');
 	$('#gcBMLink').val('http://');
-	$('#gcBMFav').val('http://');
+	$('#gcBMFav').val('');
 	$('#gcBMRemarks').val('');
 	$('#gcBMSelect').off().on('change', function(e){
 		var rootId = this.value;
@@ -600,7 +613,7 @@ function openConfigFn(){
     	}else{
     		$('#gcBMName').val('');
 			$('#gcBMLink').val('http://');
-			$('#gcBMFav').val('http://');
+			$('#gcBMFav').val('');
 			$('#gcBMRemarks').val('');
 			$('#gcBMGroup').val('');
 			$('#gcSaveBM').off().click({id: '-1'}, saveBM);
@@ -615,7 +628,7 @@ function openConfigFn(){
     //Sort Bookmark Tab
     $('#gcSortBMSelect').empty().append(bMsortGroupDD);
     $.each(Bookmarks[$('#gcSortBMSelect').val()], function(i, bookmark){
-		bMSortList += '<li class="list-group-item list-group-item-action sort-li" data-id="'+bookmark.id+'"><img style="height: 18px; max-width: 35px;" class="mr-2" src="'+resolveVar(bookmark.favicon, GroupData[$('#gcSortBMSelect').val()].variable)+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img>'+bookmark.name+'<i data-feather="move" class="mt-1 float-right" height="17"></i></li>';
+		bMSortList += '<li class="list-group-item list-group-item-action sort-li" data-id="'+bookmark.id+'"><img style="height: 18px; max-width: 35px;" class="mr-2" src="'+resolveFavicon(bookmark, GroupData[$('#gcSortBMSelect').val()].variable)+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img>'+bookmark.name+'<i data-feather="move" class="mt-1 float-right" height="17"></i></li>';
 	});
     $('#gcSortBMList').sortable('destroy').empty().append(bMSortList);
     $('#gcSortBMList').sortable();
@@ -623,7 +636,7 @@ function openConfigFn(){
     $('#gcSortBMSelect').off().on('change', function(e){
     	var bMSortList = '';
 	    $.each(Bookmarks[$('#gcSortBMSelect').val()], function(i, bookmark){
-			bMSortList += '<li class="list-group-item list-group-item-action sort-li" data-id="'+bookmark.id+'"><img style="height: 18px; max-width: 35px;" class="mr-2" src="'+resolveVar(bookmark.favicon, GroupData[$('#gcSortBMSelect').val()].variable)+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img>'+bookmark.name+'<i data-feather="move" class="mt-1 float-right" height="17"></i></li>';
+			bMSortList += '<li class="list-group-item list-group-item-action sort-li" data-id="'+bookmark.id+'"><img style="height: 18px; max-width: 35px;" class="mr-2" src="'+resolveFavicon(bookmark, GroupData[$('#gcSortBMSelect').val()].variable)+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img>'+bookmark.name+'<i data-feather="move" class="mt-1 float-right" height="17"></i></li>';
 		});
 	    $('#gcSortBMList').sortable('destroy').empty().append(bMSortList);
 	    $('#gcSortBMList').sortable();
@@ -754,8 +767,8 @@ function saveBM(event){
     	}
     }
     if(send){
-    	if(favicon == '' || favicon == 'http://'){
-    		favicon = 'img/icons/bookmark.svg';
+    	if(favicon == 'http://'){
+    		favicon = '';	// empty = <link-origin>/favicon.ico
     	}
     	$.post('php/saveBookmark.php', {
 			id: old.id,
@@ -1109,7 +1122,7 @@ function updateDB(){
 function renderMoveList(group){
 	var list = '';
 	$.each(Bookmarks[group] || [], function(i, bookmark){
-		list += '<li class="list-group-item list-group-item-action"><div class="form-check"><input class="form-check-input gc-move-check" type="checkbox" value="'+bookmark.id+'" id="gcMoveBM-'+bookmark.id+'"><label class="form-check-label d-block" for="gcMoveBM-'+bookmark.id+'"><img style="height: 18px; max-width: 35px;" class="mr-2" src="'+resolveVar(bookmark.favicon, GroupData[group].variable)+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img>'+bookmark.name+'</label></div></li>';
+		list += '<li class="list-group-item list-group-item-action"><div class="form-check"><input class="form-check-input gc-move-check" type="checkbox" value="'+bookmark.id+'" id="gcMoveBM-'+bookmark.id+'"><label class="form-check-label d-block" for="gcMoveBM-'+bookmark.id+'"><img style="height: 18px; max-width: 35px;" class="mr-2" src="'+resolveFavicon(bookmark, GroupData[group].variable)+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img>'+bookmark.name+'</label></div></li>';
 	});
 	if(!list){
 		list = '<li class="list-group-item text-secondary">No Bookmarks in this Group...</li>';
@@ -1210,7 +1223,7 @@ function tryCreateFromAddRow(row){
 		sort: (Numbers[gName] || 0) + 1,
 		name: name,
 		link: link,
-		favicon: row.find('[data-a=favicon]').text().trim() || 'img/icons/bookmark.svg',
+		favicon: row.find('[data-a=favicon]').text().trim(),
 		remarks: row.find('[data-a=remarks]').text().trim(),
 		group: gName
 	};
