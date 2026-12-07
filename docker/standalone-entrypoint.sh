@@ -53,7 +53,7 @@ ALTER TABLE `groups` ADD COLUMN IF NOT EXISTS `variable` varchar(255) NOT NULL D
 UPDATE `global` SET `value` = '2' WHERE `key` = 'userCol' AND `value` = '0';
 UPDATE `global` SET `value` = 'User' WHERE `key` = 'nameU1' AND `value` = 'Label 1';
 UPDATE `global` SET `value` = 'Pass' WHERE `key` = 'nameU2' AND `value` = 'Label 2';
-UPDATE `global` SET `value` = '1.3.9' WHERE `key` = 'version' AND `value` LIKE '1.%' AND `value` <> '1.3.9';
+UPDATE `global` SET `value` = '1.3.10' WHERE `key` = 'version' AND `value` LIKE '1.%' AND `value` <> '1.3.10';
 MIGRATE
 fi
 

@@ -17,7 +17,7 @@ var GroupHide = {};
 var AltPressed = false;
 var ShiftPressed = false;
 var Mouseovered = false;
-var BMP_Version = '1.3.9';
+var BMP_Version = '1.3.10';
 var EditMode = false;
 
 // replaces {var} in Links/Favicon-URLs with the Group's Variable
@@ -299,7 +299,7 @@ function loadPage(callback){
 						}else{
 							var bmLink = resolveVar(bookmark.link, groupVar);
 							var bmFav = resolveFavicon(bookmark, groupVar);
-							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'" onclick="openInNewTab(\''+bmLink+'\');" data-toggle="tooltip" title="URL: '+bmLink+'"><td><img class="bm-img" src="'+bmFav+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img></td><td data-f="name">'+bookmark.name+'</td><td data-f="remarks">'+bookmark.remarks+'</td>';
+							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'" onclick="openInNewTab(event, \''+bmLink+'\');" data-toggle="tooltip" title="URL: '+bmLink+'"><td><img class="bm-img" src="'+bmFav+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img></td><td data-f="name">'+bookmark.name+'</td><td data-f="remarks">'+bookmark.remarks+'</td>';
 						}
 						for (var j = 1; j <= Global.userCol; j++) {
 							var uVal = bookmark['user'+j];
@@ -425,19 +425,21 @@ function reToggleGroup(){
 
 }
 
-function openInNewTab(url){
+function openInNewTab(e, url){
 	if(EditMode)	return;
-	if(!AltPressed){
-		if(ShiftPressed){
-			ShiftPressed = false;
-			changeCursor();
-			var win = window.open(url);
-			win.focus();
-		}else{
-			var win = window.open(url, '_blank');
-			win.focus();
-		}
+	// read the modifiers from the click event itself - the tracked
+	// AltPressed/ShiftPressed state can get stuck when the window loses
+	// focus while a key is held (e.g. Alt-Tab), which used to swallow clicks
+	if(e && e.altKey)	return;
+	var win;
+	if(e && e.shiftKey){
+		ShiftPressed = false;
+		changeCursor();
+		win = window.open(url);
+	}else{
+		win = window.open(url, '_blank');
 	}
+	if(win)	win.focus();
 }
 
 function stopRefresh(){
@@ -1405,6 +1407,13 @@ $(document).ready(function () {
     $(document).keyup(function(e){
 		if (e.which === 18 && AltPressed) 		AltPressed = false;
 		if (e.which === 16 && ShiftPressed) 	ShiftPressed = false;
+		changeCursor();
+	});
+	// keyup is lost when the window loses focus while a key is held
+	// (Alt-Tab/Cmd-Tab) - reset so the cursor hint doesn't get stuck
+	$(window).on('blur', function(){
+		AltPressed = false;
+		ShiftPressed = false;
 		changeCursor();
 	});
 	$('#globalConfigModal').on('hidden.bs.modal', function () {
