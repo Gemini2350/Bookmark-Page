@@ -17,7 +17,7 @@ var GroupHide = {};
 var AltPressed = false;
 var ShiftPressed = false;
 var Mouseovered = false;
-var BMP_Version = '1.3.11';
+var BMP_Version = '1.3.12';
 var EditMode = false;
 
 // replaces {var} in Links/Favicon-URLs with the Group's Variable
@@ -299,7 +299,9 @@ function loadPage(callback){
 						}else{
 							var bmLink = resolveVar(bookmark.link, groupVar);
 							var bmFav = resolveFavicon(bookmark, groupVar);
-							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'" onclick="openInNewTab(event, \''+bmLink+'\');" data-toggle="tooltip" title="URL: '+bmLink+'"><td><img class="bm-img" src="'+bmFav+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img></td><td data-f="name">'+bookmark.name+'</td><td data-f="remarks">'+bookmark.remarks+'</td>';
+							// the name is a real <a> link: popup blockers never touch
+							// plain navigation, and cmd/middle/right-click work natively
+							html += '<tr id="bm-'+bookmark.id+'" class="g-'+gcid+'" onclick="openInNewTab(event, \''+bmLink+'\');" data-toggle="tooltip" title="URL: '+bmLink+'"><td><img class="bm-img" src="'+bmFav+'" onerror="this.onerror=null; this.src=\'img/errorfav.svg\'"></img></td><td data-f="name"><a class="bm-link" href="'+bmLink+'" target="_blank" rel="noopener" onclick="bmLinkClick(event, this);">'+bookmark.name+'</a></td><td data-f="remarks">'+bookmark.remarks+'</td>';
 						}
 						for (var j = 1; j <= Global.userCol; j++) {
 							var uVal = bookmark['user'+j];
@@ -1197,6 +1199,22 @@ function copyText(txt, done){
 }
 
 // clicking remarks/user cells copies their content instead of opening the link
+// real name links: handled inline so the row's inline onclick (which
+// fires before delegated handlers) cannot double-open the target
+function bmLinkClick(e, el){
+	e.stopPropagation();
+	if(EditMode){
+		e.preventDefault();
+		return;
+	}
+	if(e.altKey){
+		e.preventDefault();	// Safari would download the target on Alt+click
+	}else if(e.shiftKey){
+		e.preventDefault();	// Safari would add it to the Reading List
+		openInNewTab(e, el.href);
+	}
+}
+
 function copyCellClick(e, el){
 	e.stopPropagation();
 	if(EditMode)	return;
