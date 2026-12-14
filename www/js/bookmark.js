@@ -17,7 +17,7 @@ var GroupHide = {};
 var AltPressed = false;
 var ShiftPressed = false;
 var Mouseovered = false;
-var BMP_Version = '1.3.10';
+var BMP_Version = '1.3.11';
 var EditMode = false;
 
 // replaces {var} in Links/Favicon-URLs with the Group's Variable
@@ -330,6 +330,9 @@ function loadPage(callback){
 				}
 				Numbers.groups = gcid;
 				html += '</tbody></table>';
+				// remove any tooltip bubbles whose owner rows are about to be
+				// replaced - orphaned ones would linger on screen forever
+				$('.tooltip').remove();
 				$('#bookmarks').empty().html(html);
 				RefreshChangedString += 'Loaded '+Numbers.totalBMs+' Bookmarks in '+Numbers.groups+' Groups';
 				if(Sort.asc){
@@ -439,7 +442,13 @@ function openInNewTab(e, url){
 	}else{
 		win = window.open(url, '_blank');
 	}
-	if(win)	win.focus();
+	if(win){
+		win.focus();
+	}else if(e){
+		// window.open failed silently - make it visible (popup blocker?)
+		showToast(e.pageX, e.pageY, 'Browser blockiert das Öffnen (Pop-up-Blocker?)', true);
+		console.log('openInNewTab: window.open returned null for ' + url + ' - popup blocked?');
+	}
 }
 
 function stopRefresh(){
@@ -1201,15 +1210,19 @@ function copyCellClick(e, el){
 }
 
 var CopyToastTimer = false;
-function showCopyToast(x, y, ok){
+function showToast(x, y, text, failed){
 	var toast = $('#copyToast');
 	if(!toast.length){
 		toast = $('<div id="copyToast"></div>').appendTo('body');
 	}
-	toast.text(ok ? 'copied' : 'copy failed').toggleClass('failed', !ok)
+	toast.text(text).toggleClass('failed', !!failed)
 		.css({left: (x + 12) + 'px', top: (y - 34) + 'px'}).addClass('show');
 	if(CopyToastTimer)	clearTimeout(CopyToastTimer);
-	CopyToastTimer = setTimeout(function(){ toast.removeClass('show'); }, 1100);
+	CopyToastTimer = setTimeout(function(){ toast.removeClass('show'); }, failed ? 2500 : 1100);
+}
+
+function showCopyToast(x, y, ok){
+	showToast(x, y, ok ? 'copied' : 'copy failed', !ok);
 }
 
 function tryCreateFromAddRow(row){

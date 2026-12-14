@@ -184,3 +184,7 @@ body {
 .GroupIcon {
     cursor: pointer;
 }
+/* tooltips must never swallow clicks meant for the row below them */
+.tooltip {
+    pointer-events: none;
+}
