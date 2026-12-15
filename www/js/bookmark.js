@@ -17,7 +17,7 @@ var GroupHide = {};
 var AltPressed = false;
 var ShiftPressed = false;
 var Mouseovered = false;
-var BMP_Version = '1.3.12';
+var BMP_Version = '1.3.13';
 var EditMode = false;
 
 // replaces {var} in Links/Favicon-URLs with the Group's Variable
@@ -120,6 +120,24 @@ function dragSortSave(){
 	}else{
 		finish();
 	}
+}
+
+// Edit-Mode: trash icon on each row deletes the bookmark (with confirm)
+function deleteRowClick(e, el){
+	e.stopPropagation();
+	var id = $(el).closest('tr').attr('id').replace('bm-', '');
+	var found = findBookmarkById(id);
+	if(!found)	return;
+	if(!confirm('Delete Bookmark "'+found.bookmark.name+'" from Group "'+found.group+'"?'))	return;
+	$.post('php/deleteBookmark.php', {
+		id: id
+	}, function(data,status){
+		console.log("DeleteBM (inline) Req-Answer Data: "+data+", Status: "+status);
+		if(data == 'OK'){
+			Bookmarks = {};	// force a full re-render
+			loadPage(refreshCallback);
+		}
+	});
 }
 
 function flashCell(cell, ok){
@@ -264,6 +282,7 @@ function loadPage(callback){
 				for (var i = 0; i < visibleU; i++) {
 					html += '<col style="width: '+uWidth+'%;">';
 				}
+				if(EditMode)	html += '<col style="width: 40px;">';
 				html += '</colgroup><thead>'
 				if(EditMode)	html += '<th></th>';
 				html += '<th id="S-sort"><span class="SortIndex" id="SI-sort"></span></th><th id="S-name">Name<span class="SortIndex" id="SI-name"></span></th>'
@@ -274,8 +293,9 @@ function loadPage(callback){
 						html += '<th id="S-user'+i+'" onclick="sort(\'user'+i+'\');">'+Global['nameU'+i]+'<span class="SortIndex" id="SI-user'+i+'"></span></th>';
 					}
 				}
+				if(EditMode)	html += '<th></th>';	// delete column
 				html += '</thead><tbody id="searchData">';
-				var colspanNr = (parseInt(Global.userCol)+1) + (EditMode ? 1 : 0);
+				var colspanNr = (parseInt(Global.userCol)+1) + (EditMode ? 2 : 0);
 				var gcid = 0;
 				Numbers.totalBMs = 0;
 				for (gName in Bookmarks){
@@ -311,6 +331,7 @@ function loadPage(callback){
 							if(Global['hideU'+j] !== '0')	html += ' style="display: none;"'
 							html += '>'+uVal+'</td>';
 						}
+						if(EditMode)	html += '<td class="del-cell" title="delete Bookmark" onclick="deleteRowClick(event, this);"><i data-feather="trash-2" width="16" height="16"></i></td>';
 						html += '</tr>';
 						Numbers[gName] = i+1;
 						Numbers.totalBMs++;
@@ -326,6 +347,7 @@ function loadPage(callback){
 							if(Global['hideU'+j] !== '0')	html += ' style="display: none;"'
 							html += '></td>';
 						}
+						html += '<td></td>';	// no delete on the add-row
 						html += '</tr>';
 					}
 					gcid++;

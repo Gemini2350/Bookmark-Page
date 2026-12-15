@@ -48,6 +48,14 @@
     opacity: .4;
     background-color: #cce5ff;
 }
+.del-cell {
+    cursor: pointer;
+    color: #adb5bd;
+    text-align: center;
+}
+.del-cell:hover {
+    color: #dc3545;
+}
 
 /* ===== Table-Refresh Theme (v1.3.4) ===== */
 body {
